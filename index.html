@@ -101,17 +101,20 @@ section.panel h2{font-size:1.3rem;font-weight:600;margin-bottom:1.5rem;padding-b
 .stat-card h3{font-size:0.9rem;color:var(--text-mut);text-transform:uppercase;letter-spacing:0.5px}
 .stat-card .num{font-size:2.5rem;font-weight:700;color:var(--primary)}
 
-/* SPINNER DE CARGA */
 #loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.8);backdrop-filter:blur(4px);z-index:9999;display:none;align-items:center;justify-content:center;}
 [data-theme="dark"] #loading-overlay{background:rgba(0,0,0,0.8);}
 .spinner{width:50px;height:50px;border:5px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;}
 
 /* ESTADOS DE PEDIDO */
-.status-pending{background:#fef3c7;color:#92400e;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600}
-.status-shipped{background:#dbeafe;color:#1e40af;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600}
-.status-delivered{background:#d1fae5;color:#065f46;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600}
+.status-pending{background:#fef3c7;color:#92400e;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600;display:inline-block}
+.status-in_progress{background:#dbeafe;color:#1e40af;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600;display:inline-block}
+.status-completed{background:#d1fae5;color:#065f46;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600;display:inline-block}
+.status-cancelled{background:#fee2e2;color:#991b1b;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.8rem;font-weight:600;display:inline-block}
 
-/* GALERÍA DE IMÁGENES */
+/* PEDIDOS COMPLETADOS (TACHADOS) */
+.order-completed td { text-decoration: line-through; opacity: 0.6; }
+.order-completed td select { text-decoration: none; } /* El select no se tacha para que se pueda cambiar */
+
 .gallery-thumbs{display:flex;gap:0.5rem;margin-top:0.5rem;overflow-x:auto;}
 .gallery-thumbs img{width:60px;height:60px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:border .2s;}
 .gallery-thumbs img:hover{border-color:var(--primary);}
@@ -119,7 +122,6 @@ section.panel h2{font-size:1.3rem;font-weight:600;margin-bottom:1.5rem;padding-b
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes zoomIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
 
-/* ANIMACIÓN BIENVENIDA */
 #welcome-anim{position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);z-index:10000;display:none;flex-direction:column;align-items:center;justify-content:center;color:white}
 #welcome-icon{font-size:6rem;margin-bottom:1rem;animation:popWelcome 0.6s cubic-bezier(0.175,0.885,0.32,1.275) both}
 #welcome-text{font-size:2.5rem;font-weight:800;text-align:center;animation:slideUpWelcome 0.6s ease-out 0.2s both}
@@ -149,10 +151,8 @@ section.panel h2{font-size:1.3rem;font-weight:600;margin-bottom:1.5rem;padding-b
   <button id="acc-theme">🌓 Alternar Modo Oscuro</button>
 </div>
 
-<!-- OVERLAY DE CARGA -->
 <div id="loading-overlay"><div class="spinner"></div></div>
 
-<!-- OVERLAY DE BIENVENIDA -->
 <div id="welcome-anim">
   <div id="welcome-icon">✅</div>
   <div id="welcome-text">¡Bienvenido!</div>
@@ -184,6 +184,7 @@ const toggleLoad=(s)=>{$("#loading-overlay").style.display=s?"flex":"none"};
 
 let sb,S={},me=null,cats=[],prods=[],cart=[],wishlist=[],reviews=[],myOrders=[],adminOrders=[],allUsers=[],coupons=[],fc="",searchQ="";
 let appliedCoupon = null;
+let globalTimerInterval = null;
 
 const savedTheme = localStorage.getItem('theme');
 if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
@@ -234,12 +235,10 @@ async function load(){
     cart=(await sb.from("cart_items").select("product_id,qty")).data||[];
     wishlist=(await sb.from("wishlist").select("product_id")).data?.map(w=>w.product_id)||[];
     
-    // Pedidos del usuario (con estado)
-    const {data:orders} = await sb.from("orders").select("id, created_at, total, status").eq("user_id",me.id).order("created_at",{ascending:false});
+    const {data:orders} = await sb.from("orders").select("id, created_at, total, status, estimated_delivery").eq("user_id",me.id).order("created_at",{ascending:false});
     if(orders) myOrders = orders;
 
     if(me.role === 'admin'){
-      // Pedidos de todos los usuarios para el admin
       const {data:aOrders} = await sb.from("orders").select("*, profiles(username, email), order_items(product_id, qty, price, products(name))").order("created_at",{ascending:false});
       adminOrders = aOrders || [];
       
@@ -249,6 +248,7 @@ async function load(){
   }
   toggleLoad(false);
   skin();render();
+  startTimers();
 }
 
 function skin(){
@@ -265,10 +265,12 @@ const getAvgRating = (pid) => {
   if(!pr.length) return 0;
   return pr.reduce((a,b)=>a+b.rating,0)/pr.length;
 }
-const getStatusBadge = (status) => {
+
+const getStatusBadge = (status, eta) => {
   if(status === 'pending') return '<span class="status-pending">⏳ Pendiente</span>';
-  if(status === 'shipped') return '<span class="status-shipped">🚚 Enviado</span>';
-  if(status === 'delivered') return '<span class="status-delivered">✅ Entregado</span>';
+  if(status === 'in_progress') return `<span class="status-in_progress">⏱️ En Progreso</span>`;
+  if(status === 'completed') return '<span class="status-completed">✅ Finalizado</span>';
+  if(status === 'cancelled') return '<span class="status-cancelled">❌ Cancelado</span>';
   return status;
 };
 
@@ -298,14 +300,11 @@ window.openProduct = (id) => {
   const pReviews = reviews.filter(r=>r.product_id===p.id);
   const avg = getAvgRating(p.id);
   const isFav = wishlist.includes(p.id);
-  
-  // Productos Relacionados
   const related = prods.filter(x => x.catalog_id === p.catalog_id && x.id !== p.id).slice(0, 3);
   
-  // Galería de imágenes
   const allImages = p.image_urls && p.image_urls.length > 0 ? p.image_urls : (p.image_url ? [p.image_url] : []);
   const mainImg = allImages.length > 0 ? allImages[0] : null;
-  const thumbsHtml = allImages.length > 1 ? `<div class="gallery-thumbs">${allImages.map((img, i) => `<img src="${esc(img)}" onclick="document.getElementById('main-pd-img').src='${esc(img)}'">`).join('')}</div>` : '';
+  const thumbsHtml = allImages.length > 1 ? `<div class="gallery-thumbs">${allImages.map((img) => `<img src="${esc(img)}" onclick="document.getElementById('main-pd-img').src='${esc(img)}'">`).join('')}</div>` : '';
 
   let revHtml = "";
   if(me){
@@ -536,10 +535,11 @@ const V={
         <section class="panel">
           <h2>Mis Pedidos</h2>
           ${myOrders.length ? myOrders.map(o=>`
-            <div style="border-bottom:1px solid var(--border);padding:1rem 0;display:flex;justify-content:space-between;align-items:center">
+            <div class="order-completed ${o.status === 'completed' ? 'order-completed' : ''}" style="border-bottom:1px solid var(--border);padding:1rem 0;display:flex;justify-content:space-between;align-items:center">
               <div>
                 <div style="font-weight:600">Pedido #${String(o.id).slice(0,6)}</div>
                 <div style="font-size:0.85rem;color:var(--text-mut)">${new Date(o.created_at).toLocaleDateString()}</div>
+                ${o.status === 'in_progress' && o.estimated_delivery ? `<div style="font-size:0.8rem;color:#1e40af;margin-top:5px">⏳ Tiempo restante: <span class="order-timer" data-eta="${o.estimated_delivery}"></span></div>` : ''}
               </div>
               <div style="text-align:right">
                 <div style="font-weight:700;margin-bottom:5px">${money(o.total)}</div>
@@ -678,9 +678,9 @@ const V={
       <h2>Gestión de Pedidos</h2>
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;text-align:left">
-          <tr style="border-bottom:1px solid var(--border)"><th>Pedido / Fecha</th><th>Cliente</th><th>Artículos</th><th>Total</th><th>Estado</th></tr>
+          <tr style="border-bottom:1px solid var(--border)"><th>Pedido / Fecha</th><th>Cliente</th><th>Artículos</th><th>Total</th><th>Estado / Tiempo</th></tr>
           ${adminOrders.map(o=>`
-            <tr style="border-bottom:1px solid var(--border); font-size:0.9rem;">
+            <tr class="order-completed ${o.status === 'completed' ? 'order-completed' : ''}" style="border-bottom:1px solid var(--border); font-size:0.9rem;">
               <td style="padding:1rem 0;">
                 <strong>#${String(o.id).slice(0,6)}</strong><br>
                 <span style="color:var(--text-mut);font-size:0.8rem">${new Date(o.created_at).toLocaleString()}</span>
@@ -691,11 +691,13 @@ const V={
               </td>
               <td style="font-weight:700;">${money(o.total)}</td>
               <td>
-                <select style="padding:0.3rem;width:auto;margin:0;" onchange="updateOrderStatus('${o.id}', this.value)">
+                <select style="padding:0.3rem;width:auto;margin:0;font-size:0.8rem;margin-bottom:5px" onchange="updateOrderStatus('${o.id}', this.value)">
                   <option value="pending" ${o.status==='pending'?'selected':''}>⏳ Pendiente</option>
-                  <option value="shipped" ${o.status==='shipped'?'selected':''}>🚚 Enviado</option>
-                  <option value="delivered" ${o.status==='delivered'?'selected':''}>✅ Entregado</option>
+                  <option value="in_progress" ${o.status==='in_progress'?'selected':''}>⏱️ En Progreso</option>
+                  <option value="completed" ${o.status==='completed'?'selected':''}>✅ Finalizado</option>
+                  <option value="cancelled" ${o.status==='cancelled'?'selected':''}>❌ Cancelado</option>
                 </select>
+                ${o.status === 'in_progress' && o.estimated_delivery ? `<br><span style="font-size:0.75rem;color:#1e40af">Restan: <span class="order-timer" data-eta="${o.estimated_delivery}"></span></span>` : ''}
               </td>
             </tr>
           `).join("") || '<tr><td colspan="5" style="padding:1rem;text-align:center;color:var(--text-mut)">No hay pedidos aún.</td></tr>'}
@@ -727,8 +729,32 @@ function render(){
       p.classList.remove("an"); void p.offsetWidth; p.classList.add("an");
     });
   }
+  startTimers();
 }
 addEventListener("hashchange",()=>{render();$("#app").focus()});
+
+/* LÓGICA DEL TEMPORIZADOR */
+function startTimers() {
+  if (globalTimerInterval) clearInterval(globalTimerInterval);
+  globalTimerInterval = setInterval(() => {
+    document.querySelectorAll('.order-timer').forEach(el => {
+      const eta = el.getAttribute('data-eta');
+      if(!eta) return;
+      
+      const diff = new Date(eta) - new Date();
+      if (diff <= 0) {
+        el.textContent = "¡Listo para entregar!";
+        el.style.color = "var(--success)";
+        el.style.fontWeight = "bold";
+      } else {
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.textContent = `${h>0?h+'h ':''}${m}m ${s}s`;
+      }
+    });
+  }, 1000);
+}
 
 window.resetPass = async (e) => {
   e.preventDefault();
@@ -751,11 +777,28 @@ window.applyCoupon = () => {
 };
 
 window.updateOrderStatus = async (id, status) => {
+  let eta = null;
+  if (status === 'in_progress') {
+    const min = prompt("¿Cuántos minutos estimados de espera?", "15");
+    if (min === null) { load(); return; } // Si cancela, recarga la tabla para resetear
+    if (!isNaN(min) && min > 0) {
+      eta = new Date(Date.now() + min * 60000).toISOString();
+    } else {
+      alert("Por favor, ingresa un número válido de minutos.");
+      load(); // reset
+      return;
+    }
+  }
+  
   toggleLoad(true);
-  const { error } = await sb.from("orders").update({ status }).eq("id", id);
+  const updateData = { status };
+  if (eta) updateData.estimated_delivery = eta;
+  else updateData.estimated_delivery = null;
+  
+  const { error } = await sb.from("orders").update(updateData).eq("id", id);
   toggleLoad(false);
   if(error) say("Error: " + error.message);
-  else { say("Estado del pedido actualizado"); load(); }
+  else { say("Estado actualizado"); await load(); }
 };
 
 window.delCoupon = async (id) => { if(confirm('¿Eliminar cupón?')){ await sb.from("coupons").delete().eq("id",id); load(); } };
@@ -877,7 +920,6 @@ document.addEventListener("submit", async e => {
     const pid = f.get("id");
     const row={catalog_id:+f.get("catalog_id"),name:f.get("name"),description:f.get("description"),price:+f.get("price"),offer_price:f.get("offer_price")===""?null:+f.get("offer_price"),stock:+f.get("stock")};
     
-    // Subida múltiple de imágenes
     const files = f.getAll("images");
     let urls = [];
     for(let file of files) {
@@ -889,7 +931,7 @@ document.addEventListener("submit", async e => {
     
     if(urls.length > 0) {
       row.image_urls = urls;
-      row.image_url = urls[0]; // La primera foto es la principal
+      row.image_url = urls[0];
     }
     
     if(pid) await sb.from("products").update(row).eq("id",pid);
