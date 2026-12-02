@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -97,7 +98,6 @@ section.panel h2{font-size:1.3rem;font-weight:600;margin-bottom:1.5rem;padding-b
 #live{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--primary);color:var(--bg);padding:.8rem 1.5rem;border-radius:30px;font-weight:500;font-size:.9rem;box-shadow:0 10px 20px rgba(0,0,0,0.1);opacity:0;transition:opacity .3s;pointer-events:none;z-index:200}
 #live.show{opacity:1}
 
-/* DASHBOARD CARDS */
 .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;display:flex;flex-direction:column;gap:0.5rem;box-shadow:var(--shadow)}
 .stat-card h3{font-size:0.9rem;color:var(--text-mut);text-transform:uppercase;letter-spacing:0.5px}
 .stat-card .num{font-size:2.5rem;font-weight:700;color:var(--primary)}
@@ -137,7 +137,6 @@ section.panel h2{font-size:1.3rem;font-weight:600;margin-bottom:1.5rem;padding-b
 <script>
 const CFG={url:"https://jiclghfdlyheuoxzaumg.supabase.co",key:"sb_publishable_u7-vT_Kti_AFbR1QDg2M-Q_RYFy35mt"};
 
-/* Animaciones (Clásicas + Minimalistas/Neon) */
 const E={fadeIn:"from{opacity:0}",fadeUp:"from{opacity:0;transform:translateY(30px)}",fadeDown:"from{opacity:0;transform:translateY(-30px)}",fadeLeft:"from{opacity:0;transform:translateX(-30px)}",fadeRight:"from{opacity:0;transform:translateX(30px)}",zoomIn:"from{opacity:0;transform:scale(.5)}",zoomOut:"from{opacity:0;transform:scale(1.5)}",slideUp:"from{transform:translateY(100%)}",slideDown:"from{transform:translateY(-100%)}",slideLeft:"from{transform:translateX(-100%)}",slideRight:"from{transform:translateX(100%)}",rotateIn:"from{opacity:0;transform:rotate(-120deg) scale(.5)}",rotateInRight:"from{opacity:0;transform:rotate(120deg) scale(.5)}",flipX:"from{opacity:0;transform:perspective(600px) rotateX(90deg)}",flipY:"from{opacity:0;transform:perspective(600px) rotateY(90deg)}",skewIn:"from{opacity:0;transform:skewX(30deg) translateX(-40px)}",skewInRight:"from{opacity:0;transform:skewX(-30deg) translateX(40px)}",blurIn:"from{opacity:0;filter:blur(12px)}",dropIn:"from{opacity:0;transform:translateY(-60px) scale(.8)}",popIn:"from{opacity:0;transform:scale(.3)}60%{transform:scale(1.1)}",bounceIn:"from{opacity:0;transform:scale(.3)}50%{transform:scale(1.05)}70%{transform:scale(.9)}",rollIn:"from{opacity:0;transform:translateX(-100%) rotate(-120deg)}",lightSpeed:"from{opacity:0;transform:translateX(100%) skewX(-30deg)}60%{transform:skewX(20deg)}",swingIn:"from{opacity:0;transform:perspective(600px) rotateX(-60deg)}",expandX:"from{opacity:0;transform:scaleX(0)}",softDrop:"from{opacity:0;transform:translateY(10px)}",glassSlide:"from{opacity:0;backdrop-filter:blur(10px);transform:translateY(20px)}"};
 const C={pulse:"50%{transform:scale(1.06)}",bounce:"40%{transform:translateY(-14px)}60%{transform:translateY(-6px)}",shake:"20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}",wobble:"25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}",swing:"25%{transform:rotate(8deg)}75%{transform:rotate(-8deg)}",tada:"10%,20%{transform:scale(.95) rotate(-3deg)}30%,50%{transform:scale(1.08) rotate(3deg)}40%{transform:scale(1.08) rotate(-3deg)}",jello:"30%{transform:skewX(-8deg)}60%{transform:skewX(6deg)}",heartBeat:"14%{transform:scale(1.12)}28%{transform:scale(1)}42%{transform:scale(1.12)}",rubber:"30%{transform:scale(1.2,.8)}60%{transform:scale(.85,1.15)}",flash:"50%{opacity:.2}",float:"50%{transform:translateY(-8px)}",glow:"50%{box-shadow:0 0 18px 4px var(--primary)}",spin:"to{transform:rotate(360deg)}",sway:"50%{transform:translateX(8px)}",breathe:"50%{opacity:.6;transform:scale(.97)}",tilt:"50%{transform:rotate(3deg)}",wiggle:"25%{transform:translateY(-3px) rotate(-2deg)}75%{transform:translateY(3px) rotate(2deg)}",blink:"50%{opacity:.4}",drift:"50%{transform:translate(6px,-6px)}",flipLoop:"50%{transform:rotateY(180deg)}",zoomLoop:"50%{transform:scale(1.15)}",shine:"50%{filter:brightness(1.25)}",hueLoop:"to{filter:hue-rotate(360deg)}",squash:"50%{transform:scaleY(.9)}",ping:"50%{transform:scale(1.03);opacity:.85}",neonGlow:"50%{box-shadow:0 0 5px var(--text), 0 0 20px var(--text);filter:brightness(1.2)}",borderPulse:"50%{border-color:var(--text);box-shadow:0 0 10px rgba(255,255,255,0.2)}",textGlow:"50%{text-shadow:0 0 10px var(--text), 0 0 20px var(--text)}",softFloat:"50%{transform:translateY(-3px) scale(1.01)}"};
 document.getElementById("anim").textContent=
@@ -349,7 +348,6 @@ const V={
 
     const subtotal = rows.reduce((a,r)=>a+r.q*(r.p.offer_price??r.p.price),0);
     
-    // Descuento
     let discountAmt = 0;
     if(appliedCoupon) discountAmt = (subtotal * appliedCoupon.discount) / 100;
     const total = Math.max(0, subtotal + shippingCost - discountAmt);
@@ -481,7 +479,6 @@ const V={
 
     return `<h1>Panel de Administración</h1>
     
-    <!-- DASHBOARD -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem">
       <div class="stat-card">
         <h3>Total de Ventas</h3>
@@ -514,7 +511,6 @@ const V={
             </select>
           </label>
 
-          <!-- VISTA PREVIA DE ANIMACIÓN -->
           <div style="margin-top:1rem">
             <span style="font-size:0.85rem;color:var(--text-mut)">Vista previa:</span>
             <div id="animPreview" class="card an" style="padding:2rem;text-align:center;justify-content:center;margin-top:0.5rem;cursor:default">
@@ -589,7 +585,6 @@ function render(){
   const v=(location.hash||"#tienda").slice(1),m=$("#app");
   m.innerHTML=(V[v]||V.tienda)();
   
-  // Iniciar previsualización de animación en admin
   const as = document.getElementById("animSelect");
   if(as){
     as.addEventListener("change", (e) => {
@@ -601,7 +596,6 @@ function render(){
 }
 addEventListener("hashchange",()=>{render();$("#app").focus()});
 
-/* Funciones Extras */
 window.resetPass = async (e) => {
   e.preventDefault();
   const email = prompt("Ingresa tu correo electrónico para restablecer tu contraseña:");
@@ -628,7 +622,7 @@ window.setQ = async (id,q) => {
   if(q<=0)await sb.from("cart_items").delete().match({user_id:me.id,product_id:id});
   else await sb.from("cart_items").upsert({user_id:me.id,product_id:id,qty:q});
   cart=(await sb.from("cart_items").select("product_id,qty")).data||[];
-  appliedCoupon = null; // Se quita el cupón al cambiar cantidad
+  appliedCoupon = null; 
   render();
 };
 
@@ -682,7 +676,12 @@ document.addEventListener("submit", async e => {
   if(id==="fl"){
     const cred={email:f.get("email"),password:f.get("pw")};
     if(e.submitter.value==="up"){
-      const {error}=await sb.auth.signUp(cred);
+      // AÑADIDO: emailRedirectTo para que el correo vuelva a tu tienda y no de error 404
+      const {error}=await sb.auth.signUp({
+        email: cred.email, 
+        password: cred.password,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      });
       if(!error) showModal(`<div style="padding:3rem;text-align:center"><h2 style="color:var(--primary);font-size:2rem">📧 Revisa tu correo</h2><p style="margin:1rem 0;color:var(--text-mut)">Hemos enviado un enlace a <strong>${esc(cred.email)}</strong>.</p><button class="btn" onclick="$('#modal-overlay').style.display='none'">Entendido</button></div>`);
       else say(error.message);
     }else{
@@ -691,10 +690,12 @@ document.addEventListener("submit", async e => {
     }
   }
   else if(id==="fprof"){
+    // AÑADIDO: Manejo de errores para que no se borren las casillas si falla
     const u={username:f.get("username"), address:f.get("address"), city:f.get("city")};
     const img=await up(f.get("avatar"));if(img)u.avatar_url=img;
-    await sb.from("profiles").update(u).eq("id",me.id);
-    say("Perfil actualizado");await load();
+    const {error} = await sb.from("profiles").update(u).eq("id",me.id);
+    if(error) { say("Error al guardar: " + error.message); return; }
+    say("Perfil actualizado"); await load();
   }
   else if(id==="fpass"){
     const {error}=await sb.auth.updateUser({password:f.get("newpw")});
